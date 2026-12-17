@@ -60,6 +60,23 @@ class TestReportPublication(unittest.TestCase):
                 self.assertEqual(failed["problems"]["fmm_q"]["status"], "invalid_result")
                 self.assertEqual(failed["total_score"], 0.0)
 
+    def test_non_string_status_preserves_last_good_results(self):
+        failed_path = self.summary.with_name("failed_summary.json")
+        for status in (["AC"], {"status": "AC"}, None, 1):
+            with self.subTest(status=status), patch.dict(self.row, {"status": status}):
+                failed_path.unlink(missing_ok=True)
+                with self.assertRaises(SystemExit) as error:
+                    self.run_report()
+                self.assertEqual(error.exception.code, 1)
+                self.assertEqual(self.summary.read_text(encoding="utf-8"), "previous summary")
+                self.assertEqual(self.leaderboard.read_text(encoding="utf-8"), "previous leaderboard")
+                failed = json.loads(failed_path.read_text(encoding="utf-8"))
+                self.assertFalse(failed["official"])
+                result = failed["problems"]["fmm_q"]
+                self.assertEqual(result["status"], "invalid_result")
+                self.assertIn("status 必须是字符串", result["display"])
+                self.assertEqual(failed["total_score"], 0.0)
+
     def test_finite_metrics_publish_normally(self):
         self.row["regime_scores"] = {"R1": 80.0}
         self.run_report()

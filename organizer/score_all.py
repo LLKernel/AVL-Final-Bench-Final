@@ -627,6 +627,8 @@ def main() -> None:
             if rc == 0:
                 try:
                     metric = extract_problem_metric(prob, model_stem, score_path, practice=practice)
+                    if not isinstance(metric.get("status"), str):
+                        raise TypeError("status 必须是字符串")
                     # 附加指标也必须能写入严格 JSON 汇总，不能先覆盖上次有效的单题成绩。
                     json.dumps(metric, ensure_ascii=False, allow_nan=False).encode("utf-8")
                 except (OSError, ValueError, OverflowError, KeyError, TypeError, AttributeError) as exc:
